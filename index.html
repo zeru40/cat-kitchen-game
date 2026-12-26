@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E" />
+  <title>小猫点菜厨房 · 40秒喂饱萌猫</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- 顶部状态栏 -->
+    <header class="hud">
+      <div class="hud-left">
+        <div class="pill pill-timer" id="timerPill" aria-label="剩余时间">
+          <span class="pill-icon">⏱️</span>
+          <span id="timerText">40.0s</span>
+        </div>
+        <div class="pill pill-dishes" aria-label="已喂饱菜数">
+          <span class="pill-icon">🍽️</span>
+          <span id="dishCountText">0 道</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="pill pill-coins" aria-label="金币">
+          <span class="pill-icon">🪙</span>
+          <span id="coinsText">0</span>
+        </div>
+        <button class="icon-btn" id="btnCats" type="button" aria-label="更换猫猫" title="猫猫图鉴">🐱</button>
+        <button class="icon-btn" id="btnSound" type="button" aria-label="切换音效" title="音效开关">🔊</button>
+        <button class="icon-btn" id="btnRecipes" type="button" aria-label="查看菜谱" title="9道菜谱">📖</button>
+      </div>
+    </header>
+
+    <!-- 倒计时进度条 -->
+    <div class="timer-track" aria-hidden="true">
+      <div class="timer-bar" id="timerBar"></div>
+    </div>
+
+    <!-- 主舞台：点菜气泡 + 萌猫 + 灶台煮锅 -->
+    <main class="stage" id="stage">
+      <div class="kitchen-bg" aria-hidden="true">
+        <div class="wall-stripes"></div>
+        <div class="kitchen-shelf">
+          <span class="shelf-item">🧂</span>
+          <span class="shelf-item">🪴</span>
+          <span class="shelf-item">🍯</span>
+        </div>
+      </div>
+
+      <!-- 小猫头顶的点菜气泡 -->
+      <section class="order-area" aria-live="polite">
+        <div class="order-bubble" id="orderBubble">
+          <div class="order-header">
+            <span class="order-prefix" id="orderCatName">橘宝想吃</span>
+            <span class="order-name" id="orderDishName">香煎小鱼</span>
+            <span class="hard-badge" id="hardBadge" hidden>👑硬菜</span>
+          </div>
+          <div class="order-slots" id="orderSlots"></div>
+          <div class="order-meta">
+            <span class="perfect-tag" id="perfectTag">✨ 零失误完美出餐</span>
+            <span class="combo-tag" id="comboTag" hidden>🔥 连击 x2</span>
+          </div>
+          <div class="bubble-tail" aria-hidden="true"></div>
+        </div>
+
+        <!-- 点错/吃错提示气泡 -->
+        <div class="wrong-toast" id="wrongToast" aria-hidden="true">不是这个！</div>
+      </section>
+
+      <!-- 萌猫角色区（高清绘本风透明贴纸） -->
+      <section class="cat-zone">
+        <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+        <div class="cat-wrap" id="catWrap" data-mood="idle">
+          <img
+            id="catSprite"
+            class="cat-sprite"
+            src="./assets/cats/orange/idle.webp"
+            alt="橘宝小奶猫"
+            draggable="false"
+          />
+        </div>
+
+        <!-- 出锅成品菜展示位 -->
+        <div class="served-dish" id="servedDish" aria-hidden="true"></div>
+      </section>
+
+      <!-- 灶台与咕嘟咕嘟珐琅炖锅 -->
+      <section class="counter-zone">
+        <div class="pot-wrap" id="potWrap">
+          <div class="steam-layer" id="steamLayer" aria-hidden="true">
+            <span class="steam s1"></span>
+            <span class="steam s2"></span>
+            <span class="steam s3"></span>
+          </div>
+          <div class="boil-label" id="boilLabel" aria-hidden="true">咕嘟咕嘟~</div>
+          <div class="pot-contents" id="potContents" aria-hidden="true"></div>
+
+          <img
+            class="pot-sprite"
+            src="./assets/food/pot.webp"
+            alt="草莓桃粉珐琅炖锅"
+            draggable="false"
+          />
+          <div class="pot-fire-glow" aria-hidden="true">🔥</div>
+        </div>
+        <div class="counter-top" aria-hidden="true"></div>
+      </section>
+    </main>
+
+    <!-- 底部 8 个大食材按钮 -->
+    <section class="ingredients-panel" aria-label="食材选择区">
+      <div class="ingredients-grid" id="ingredientsGrid"></div>
+    </section>
+
+    <!-- 飞行食材动画层 -->
+    <div class="fly-layer" id="flyLayer" aria-hidden="true"></div>
+
+    <!-- 开局引导浮层 -->
+    <div class="overlay" id="startOverlay">
+      <div class="modal-card start-card">
+        <div class="title-badge">🐱 40秒萌猫厨房</div>
+        <div class="start-cat-preview">
+          <img id="startCatAvatar" src="./assets/cats/orange/idle.webp" alt="当前萌猫" draggable="false" />
+        </div>
+        <h1 class="game-title">小猫点菜啦！</h1>
+        <p class="game-subtitle">点对食材飞进锅里，凑齐自动开煮<br/>点错也会煮出怪味看猫猫反应，攒分还能解锁 <strong>4 只萌猫</strong>！</p>
+        <div class="mini-rules">
+          <div class="rule-chip">👆 单击大按钮</div>
+          <div class="rule-chip">✨ 完美出餐</div>
+          <div class="rule-chip">🐱 4只猫猫换装</div>
+        </div>
+        <div class="best-strip" id="startBestStrip" hidden>
+          🏆 累计积分：<strong id="startTotalScore">0</strong> · 最高 <strong id="startBestDishes">0</strong> 道
+        </div>
+        <div class="start-actions">
+          <button class="cta-btn" id="btnStart" type="button">🍳 立即开煮！</button>
+          <button class="secondary-btn" id="btnStartCats" type="button">🐱 挑选猫猫 (<span id="startUnlockCount">1/4</span>)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 40秒结算浮层（内置猫猫表情秀 + 局后换猫 + 一键复制战绩） -->
+    <div class="overlay" id="resultOverlay" hidden>
+      <div class="modal-card result-card">
+        <div class="result-top-row">
+          <img class="result-cat-avatar" id="resultCatAvatar" src="./assets/cats/orange/happy.webp" alt="猫猫表情" draggable="false" />
+          <div class="result-top-text">
+            <div class="result-rank-badge" id="resultRankBadge">🌟 吃得真香！</div>
+            <h2 class="result-title" id="resultTitle">喂饱了 0 道菜</h2>
+          </div>
+        </div>
+        <div class="unlock-banner" id="unlockBanner" hidden>🎉 解锁新猫猫！</div>
+
+        <div class="result-stats">
+          <div class="stat-box">
+            <span class="stat-label">⭐ 本局 / 累计分</span>
+            <span class="stat-value" id="resScore">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">🪙 本局金币</span>
+            <span class="stat-value" id="resCoins">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">✨ 完美出餐</span>
+            <span class="stat-value" id="resPerfect">0 道</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">🏆 最高纪录</span>
+            <span class="stat-value" id="resBest">0 道</span>
+          </div>
+        </div>
+
+        <div class="cooked-strip" id="cookedStrip"></div>
+
+        <!-- 局后直接切换/查看解锁猫猫 -->
+        <div class="cat-picker-box">
+          <div class="cat-picker-head">
+            <span>🐱 切换下一局猫猫</span>
+            <span class="cat-picker-sub" id="resultCatProgress">累计积分越多解锁越多</span>
+          </div>
+          <div class="cat-picker-grid" id="resultCatGrid"></div>
+        </div>
+
+        <div class="result-actions">
+          <button class="cta-btn" id="btnRestart" type="button">🔥 再来一局</button>
+          <div class="result-sub-actions">
+            <button class="secondary-btn" id="btnCopyResult" type="button">📋 晒战绩</button>
+            <button class="secondary-btn" id="btnResultRecipes" type="button">📖 菜谱图鉴</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 独立猫猫图鉴与换装弹窗 -->
+    <div class="overlay" id="catsOverlay" hidden>
+      <div class="modal-card cats-modal-card">
+        <div class="recipes-head">
+          <h2>🐱 萌猫小屋 · 积分换猫</h2>
+          <button class="close-btn" id="btnCloseCats" type="button" aria-label="关闭">✕</button>
+        </div>
+        <div class="total-score-pill">
+          ⭐ 当前累计积分：<strong id="modalTotalScore">0</strong> 分
+        </div>
+        <div class="cats-modal-grid" id="modalCatGrid"></div>
+      </div>
+    </div>
+
+    <!-- 9道菜谱图鉴弹窗 -->
+    <div class="overlay" id="recipesOverlay" hidden>
+      <div class="modal-card recipes-card">
+        <div class="recipes-head">
+          <h2>📖 9道小猫菜谱 (<span id="recipeProgressCount">0/9</span>)</h2>
+          <button class="close-btn" id="btnCloseRecipes" type="button" aria-label="关闭">✕</button>
+        </div>
+        <div class="recipes-list" id="recipesList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

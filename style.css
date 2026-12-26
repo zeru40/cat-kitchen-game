@@ -1,0 +1,1583 @@
+/* ==========================================================================
+   小猫点菜厨房 · 奶油暖系萌宠画风
+   9:16 竖屏沉浸式 + 抖音小站安全区适配 + 零外部字体/图片依赖
+   ========================================================================== */
+
+:root {
+  --bg-wall: #FFF6E8;
+  --bg-stripe: #FFEED6;
+  --ink: #5C3B28;
+  --ink-soft: #8D6850;
+  --cream: #FFFDF8;
+  --peach: #FF8C69;
+  --coral: #FF6B52;
+  --gold: #FFB830;
+  --gold-deep: #D98200;
+  --mint: #42C282;
+  --mint-bg: #E7FAEE;
+  --danger: #F24C5D;
+  --danger-bg: #FFE8EB;
+  --wood: #DF9E63;
+  --wood-dark: #B5733B;
+  --shadow-ink: rgba(74, 46, 27, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: manipulation;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: #2C1E16;
+  color: var(--ink);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  max-width: 450px;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 920px;
+  background: var(--bg-wall);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.app-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  border-radius: inherit;
+  transition: box-shadow 0.25s ease;
+}
+
+.app-shell.fever-mode::after {
+  box-shadow: inset 0 0 22px rgba(255, 196, 46, 0.55);
+}
+
+.app-shell.urgent-edge::after {
+  animation: urgentVignette 0.65s ease-in-out infinite;
+}
+
+@media (min-width: 500px) {
+  .app-shell {
+    height: min(94vh, 840px);
+    border-radius: 30px;
+    border: 4px solid #593A27;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* ==========================================================================
+   顶部 HUD
+   ========================================================================== */
+.hud {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 12px 6px;
+}
+
+.hud-left,
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill {
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pill-timer.urgent {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger);
+  box-shadow: 0 3px 0 var(--danger);
+  animation: pulseUrgent 0.45s ease-in-out infinite;
+}
+
+.pill-coins {
+  background: #FFF8DB;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: var(--cream);
+  box-shadow: 0 3px 0 var(--ink);
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.icon-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.timer-track {
+  position: relative;
+  z-index: 20;
+  height: 8px;
+  margin: 2px 12px 6px;
+  background: rgba(74, 46, 27, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+}
+
+.timer-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #52D18A, #FFD166);
+  border-radius: 999px;
+  transform-origin: left center;
+  transition: width 0.1s linear;
+}
+
+.timer-bar.urgent {
+  background: linear-gradient(90deg, #FF4D6D, #FF8E53);
+}
+
+/* ==========================================================================
+   主舞台：气泡 + 小猫 + 煮锅
+   ========================================================================== */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  overflow: hidden;
+}
+
+.kitchen-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wall-stripes {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--bg-wall) 0px,
+    var(--bg-wall) 28px,
+    var(--bg-stripe) 28px,
+    var(--bg-stripe) 56px
+  );
+  opacity: 0.72;
+}
+
+.kitchen-shelf {
+  position: absolute;
+  top: 12%;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 20px;
+  opacity: 0.42;
+}
+
+/* --- 点菜气泡 --- */
+.order-area {
+  position: relative;
+  z-index: 12;
+  width: 100%;
+  padding: 4px 14px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.order-bubble {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  padding: 8px 12px 9px;
+  box-shadow: 0 6px 0 rgba(74, 46, 27, 0.15);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.order-bubble.pop-in {
+  animation: bubblePop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.order-bubble.is-hard {
+  background: linear-gradient(180deg, #FFFDF2, #FFF3CC);
+  border-color: #C77700;
+}
+
+.bubble-tail {
+  position: absolute;
+  bottom: -11px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 18px;
+  height: 18px;
+  background: inherit;
+  border-right: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+}
+
+.order-bubble.is-hard .bubble-tail {
+  border-color: #C77700;
+}
+
+.order-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.order-prefix {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.order-name {
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: 0.5px;
+}
+
+.hard-badge {
+  background: linear-gradient(135deg, #FF9F1C, #FF5E3A);
+  color: #FFF;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+}
+
+.order-slots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.order-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  max-width: 72px;
+  min-width: 0;
+  padding: 5px 4px 4px;
+  border-radius: 14px;
+  border: 2.5px dashed rgba(74, 46, 27, 0.32);
+  background: #FFF8EE;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.order-slots.four-slots .order-slot {
+  max-width: 68px;
+}
+
+.order-slot .slot-icon {
+  width: 38px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.order-slot .slot-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.order-slot .slot-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-top: 1px;
+}
+
+.order-slot.collected {
+  border-style: solid;
+  border-color: var(--mint);
+  background: var(--mint-bg);
+  transform: scale(1.04);
+}
+
+.order-slot.collected::after {
+  content: "✓";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: #FFF;
+  font-size: 12px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  animation: checkPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.order-slot.wrong-mixed {
+  border-style: solid;
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  transform: scale(1.02) rotate(-2deg);
+}
+
+.order-slot.wrong-mixed::after {
+  content: "!";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #FFF;
+  font-size: 12px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  animation: checkPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.order-meta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  min-height: 18px;
+}
+
+.perfect-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: #1F9D60;
+  background: var(--mint-bg);
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.perfect-tag.lost {
+  color: var(--danger);
+  background: var(--danger-bg);
+  text-decoration: none;
+}
+
+.combo-tag {
+  font-size: 11px;
+  font-weight: 900;
+  color: #FFF;
+  background: linear-gradient(135deg, #FF7A59, #FF4D6D);
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.wrong-toast {
+  position: absolute;
+  top: calc(100% + 12px);
+  background: var(--danger);
+  color: #FFF;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 4px 13px;
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.85);
+  pointer-events: none;
+  z-index: 30;
+  white-space: nowrap;
+}
+
+.wrong-toast.reaction {
+  background: #8B5CF6;
+}
+
+.wrong-toast.show {
+  animation: wrongToastPop 0.92s ease forwards;
+}
+
+/* --- 萌猫区 --- */
+.cat-zone {
+  position: relative;
+  z-index: 8;
+  width: 100%;
+  flex: 1;
+  min-height: 108px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 2px;
+}
+
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 25;
+}
+
+.sprite-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.cat-wrap {
+  position: relative;
+  width: clamp(148px, 39vw, 184px);
+  height: clamp(148px, 39vw, 184px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  margin-bottom: -6px;
+  transform-origin: center bottom;
+  animation: catBreathe 2.6s ease-in-out infinite;
+  cursor: pointer;
+}
+
+.cat-sprite {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 6px 8px rgba(92, 59, 40, 0.14));
+  pointer-events: none;
+}
+
+/* 期待/煮锅状态 */
+.cat-wrap[data-mood="cooking"] {
+  animation: catExcited 0.34s ease-in-out infinite;
+}
+
+/* 开心眯眼蹦起来吃 */
+.cat-wrap[data-mood="happy"] {
+  animation: catJumpHappy 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+/* 点错摇头 */
+.cat-wrap[data-mood="wrong"] {
+  animation: catShakeHead 0.45s ease-in-out;
+}
+
+/* 吃到酸食材：打冷颤 */
+.cat-wrap[data-mood="sour"] {
+  animation: catShiver 0.22s ease-in-out infinite;
+}
+
+/* 吃到葱/海苔/挑食：委屈晃晃 */
+.cat-wrap[data-mood="spicy"],
+.cat-wrap[data-mood="pout"] {
+  animation: catPout 0.55s ease-in-out infinite;
+}
+
+/* 吃到太腻/太甜：晕乎乎摇晃 */
+.cat-wrap[data-mood="dizzy"] {
+  animation: catDizzy 0.58s ease-in-out infinite;
+}
+
+/* 出锅成品菜肴 */
+.served-dish {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%) scale(0);
+  width: 96px;
+  height: 96px;
+  pointer-events: none;
+  z-index: 22;
+  filter: drop-shadow(0 8px 10px rgba(92, 59, 40, 0.25));
+}
+
+.served-dish.pop {
+  animation: dishServePop 0.72s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+/* --- 灶台与煮锅区 --- */
+.counter-zone {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 2px;
+}
+
+.pot-wrap {
+  position: relative;
+  width: clamp(128px, 33vw, 152px);
+  z-index: 12;
+  margin-bottom: -14px;
+  transform-origin: center bottom;
+}
+
+.pot-sprite {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 6px 8px rgba(92, 59, 40, 0.16));
+  pointer-events: none;
+}
+
+.pot-fire-glow {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 22px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+.pot-wrap.boiling .pot-fire-glow {
+  opacity: 1;
+}
+
+.pot-wrap.splash {
+  animation: potSquash 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pot-wrap.boiling {
+  animation: potBoilShake 0.14s ease-in-out infinite;
+}
+
+.pot-wrap.boiling .pot-fire {
+  opacity: 1;
+}
+
+.pot-wrap.fever .pot-sprite {
+  filter: drop-shadow(0 0 12px rgba(255, 196, 46, 0.85)) drop-shadow(0 6px 8px rgba(92, 59, 40, 0.16));
+}
+
+.pot-contents {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.88);
+  border: 2px solid rgba(92, 59, 40, 0.22);
+  z-index: 15;
+  pointer-events: none;
+  min-height: 0;
+}
+
+.pot-contents:empty {
+  display: none;
+}
+
+.pot-mini-item {
+  width: 26px;
+  height: 26px;
+  animation: potItemDrop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pot-mini-item svg {
+  width: 100%;
+  height: 100%;
+}
+
+.steam-layer {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 44px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.pot-wrap.boiling .steam-layer {
+  opacity: 1;
+}
+
+.pot-wrap.weird-boil .steam {
+  background: rgba(196, 155, 245, 0.85);
+}
+
+.pot-wrap.weird-boil .boil-label {
+  background: #F3E8FF;
+  color: #7E22CE;
+}
+
+.steam {
+  position: absolute;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88);
+  border: 2px solid rgba(74, 46, 27, 0.15);
+  animation: steamRise 0.55s ease-out infinite;
+}
+
+.steam.s1 { left: 16px; animation-delay: 0s; }
+.steam.s2 { left: 40px; width: 26px; height: 26px; animation-delay: 0.16s; }
+.steam.s3 { left: 66px; animation-delay: 0.32s; }
+
+.boil-label {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.8);
+  background: #FFF8DB;
+  color: #C75B12;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 16;
+}
+
+.pot-wrap.boiling .boil-label {
+  opacity: 1;
+  animation: boilLabelBounce 0.32s ease-in-out infinite;
+}
+
+.counter-top {
+  width: 100%;
+  height: 24px;
+  background: linear-gradient(180deg, #E8AE72 0%, var(--wood) 65%, var(--wood-dark) 100%);
+  border-top: 3.5px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+}
+
+/* ==========================================================================
+   底部 8 个大食材按钮（4x2 大热区）
+   ========================================================================== */
+.ingredients-panel {
+  position: relative;
+  z-index: 15;
+  background: #F4DFC2;
+  padding: 10px 10px 14px;
+}
+
+.ingredients-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.ing-btn {
+  position: relative;
+  appearance: none;
+  border: 2.8px solid var(--ink);
+  border-radius: 20px;
+  background: var(--cream);
+  padding: 7px 4px 6px;
+  min-height: 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.85), 0 5px 0 var(--ink);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+  touch-action: manipulation;
+}
+
+.ing-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 1px 0 var(--ink);
+}
+
+.ing-btn .ing-icon {
+  width: 52px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(92, 59, 40, 0.12));
+}
+
+.ing-btn .ing-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ing-btn .ing-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.1;
+  pointer-events: none;
+}
+
+.ing-btn.collected {
+  background: var(--mint-bg);
+  border-color: var(--mint);
+  box-shadow: 0 2px 0 var(--mint);
+  transform: translateY(3px);
+  opacity: 0.72;
+  cursor: default;
+}
+
+.ing-btn.collected::after {
+  content: "✓";
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: #FFF;
+  font-size: 13px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+}
+
+.ing-btn.wrong-used {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  box-shadow: 0 2px 0 var(--danger);
+  transform: translateY(3px);
+  opacity: 0.78;
+  cursor: default;
+  animation: btnShake 0.32s ease;
+}
+
+.ing-btn.wrong-used::after {
+  content: "×";
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #FFF;
+  font-size: 14px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+}
+
+.ing-btn.wrong-flash {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  animation: btnShake 0.32s ease;
+}
+
+/* ==========================================================================
+   飞行食材 & 特效粒子层
+   ========================================================================== */
+.fly-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  overflow: hidden;
+}
+
+.flying-ing {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 6px 8px rgba(74, 46, 27, 0.24));
+}
+
+.flying-ing svg {
+  width: 100%;
+  height: 100%;
+}
+
+.float-heart {
+  position: absolute;
+  font-size: 22px;
+  animation: heartFloat 0.95s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+.float-text {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  font-size: 17px;
+  font-weight: 900;
+  color: #FF6B35;
+  text-shadow: 0 2px 0 #FFF, 2px 0 0 #FFF, -2px 0 0 #FFF, 0 -2px 0 #FFF;
+  white-space: nowrap;
+  animation: scoreFloat 1.05s ease-out forwards;
+}
+
+.float-text.perfect {
+  font-size: 20px;
+  color: #1DA863;
+}
+
+.float-text.weird {
+  font-size: 18px;
+  color: #8B5CF6;
+}
+
+.float-text.coin {
+  top: 38%;
+  font-size: 15px;
+  color: #D98200;
+}
+
+/* ==========================================================================
+   浮层弹窗（开始 / 结算 / 菜谱图鉴）
+   ========================================================================== */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: rgba(44, 28, 18, 0.56);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 18px;
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--cream);
+  border: 3.5px solid var(--ink);
+  border-radius: 26px;
+  padding: 20px 18px;
+  text-align: center;
+  box-shadow: 0 12px 0 rgba(74, 46, 27, 0.28);
+  animation: bubblePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.title-badge,
+.result-rank-badge {
+  display: inline-block;
+  background: #FFE8B3;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+
+.game-title {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.game-subtitle {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  margin-bottom: 14px;
+}
+
+.mini-rules {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.rule-chip {
+  background: #FFF3E0;
+  border: 2px solid rgba(74, 46, 27, 0.25);
+  border-radius: 12px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.best-strip {
+  font-size: 13px;
+  color: var(--ink-soft);
+  background: #FFF8DB;
+  border-radius: 12px;
+  padding: 6px 10px;
+  margin-bottom: 14px;
+}
+
+.cta-btn {
+  width: 100%;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #FF9666 0%, #FF6B52 100%);
+  color: #FFF;
+  font-size: 19px;
+  font-weight: 900;
+  padding: 13px 16px;
+  box-shadow: 0 5px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.cta-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.secondary-btn {
+  width: 100%;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: #FFF4E0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  padding: 10px 14px;
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+}
+
+.secondary-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.start-cat-preview {
+  width: 104px;
+  height: 104px;
+  margin: 0 auto 6px;
+}
+
+.start-cat-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.start-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.unlock-banner {
+  background: linear-gradient(135deg, #FFE27A, #FFB830);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 900;
+  margin-bottom: 8px;
+  animation: bubblePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cat-picker-box {
+  background: #FFF7EA;
+  border: 2px solid rgba(92, 59, 40, 0.22);
+  border-radius: 16px;
+  padding: 8px;
+  margin-bottom: 12px;
+}
+
+.cat-picker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 900;
+  margin-bottom: 7px;
+  padding: 0 2px;
+}
+
+.cat-picker-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.cat-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.cat-card {
+  position: relative;
+  appearance: none;
+  border: 2.2px solid rgba(92, 59, 40, 0.28);
+  border-radius: 14px;
+  background: #FFFFFF;
+  padding: 6px 3px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.cat-card:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.cat-card.selected {
+  border-color: var(--coral);
+  background: #FFF0EB;
+  box-shadow: 0 2px 0 var(--coral);
+}
+
+.cat-card.locked {
+  background: #F4EDE4;
+  cursor: not-allowed;
+}
+
+.cat-card.locked .cat-card-img {
+  filter: grayscale(0.9) brightness(0.75);
+  opacity: 0.6;
+}
+
+.cat-card-img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.cat-card-name {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.cat-card-status {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  line-height: 1.1;
+}
+
+.cat-card.selected .cat-card-status {
+  color: var(--coral);
+}
+
+.cats-modal-card {
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 14px;
+}
+
+.total-score-pill {
+  background: #FFF8DB;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 12px;
+  display: inline-block;
+  align-self: center;
+}
+
+.cats-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.cats-modal-grid .cat-card {
+  padding: 10px 8px;
+  border-width: 2.5px;
+}
+
+.cats-modal-grid .cat-card-img {
+  width: 78px;
+  height: 78px;
+}
+
+.cats-modal-grid .cat-card-name {
+  font-size: 14px;
+}
+
+.cats-modal-grid .cat-card-status {
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.cat-progress-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(92, 59, 40, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.cat-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #FFB830, #FF6B52);
+  border-radius: 999px;
+}
+
+/* 结算弹窗 */
+.result-card {
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 14px 14px;
+}
+
+.result-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.result-cat-avatar {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 6px rgba(92, 59, 40, 0.16));
+}
+
+.result-top-text {
+  text-align: left;
+  min-width: 0;
+}
+
+.result-top-text .result-rank-badge {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.result-title {
+  font-size: 20px;
+  font-weight: 900;
+  margin-bottom: 0;
+}
+
+.result-sub-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.recipe-row.undiscovered {
+  opacity: 0.72;
+}
+
+.recipe-row.undiscovered .recipe-dish-pic img {
+  filter: grayscale(0.75) brightness(0.92);
+}
+
+.recipe-status-pill {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(92, 59, 40, 0.1);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.recipe-status-pill.done {
+  background: var(--mint-bg);
+  color: #1A8A52;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stat-box {
+  background: #FFF7EA;
+  border: 2px solid rgba(74, 46, 27, 0.22);
+  border-radius: 14px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.cooked-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  max-height: 68px;
+  overflow-y: auto;
+}
+
+.cooked-chip {
+  font-size: 12px;
+  font-weight: 800;
+  background: #FFF2DC;
+  border: 1.5px solid rgba(74, 46, 27, 0.28);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.cooked-chip.perfect {
+  background: var(--mint-bg);
+  border-color: var(--mint);
+}
+
+.cooked-chip.weird {
+  background: #F3E8FF;
+  border-color: #A855F7;
+  color: #6B21A8;
+}
+
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* 菜谱图鉴弹窗 */
+.recipes-card {
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 14px;
+}
+
+.recipes-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.recipes-head h2 {
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #FFF2DC;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.recipes-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+  text-align: left;
+}
+
+.recipe-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #FFF8EE;
+  border: 2px solid rgba(74, 46, 27, 0.2);
+  border-radius: 16px;
+  padding: 8px 10px;
+}
+
+.recipe-row.is-hard {
+  background: #FFF4D6;
+  border-color: #D98200;
+}
+
+.recipe-dish-pic {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+.recipe-dish-pic svg {
+  width: 100%;
+  height: 100%;
+}
+
+.recipe-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.recipe-row-title {
+  font-size: 14px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+
+.recipe-ings-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mini-ing-pill {
+  font-size: 11px;
+  font-weight: 800;
+  background: #FFFFFF;
+  border: 1.5px solid rgba(74, 46, 27, 0.25);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+/* ==========================================================================
+   短屏自适应（如 iPhone SE 667px）
+   ========================================================================== */
+@media (max-height: 700px) {
+  .hud { padding: 6px 10px 4px; }
+  .order-bubble { padding: 6px 10px 7px; }
+  .order-name { font-size: 17px; }
+  .order-slot { width: 60px; padding: 3px 3px; }
+  .order-slot .slot-icon { width: 28px; height: 28px; }
+  .cat-wrap { width: 124px; }
+  .pot-wrap { width: 124px; }
+  .ingredients-panel { padding: 8px 8px 10px; }
+  .ingredients-grid { gap: 6px; }
+  .ing-btn { min-height: 68px; padding: 5px 3px; border-radius: 15px; }
+  .ing-btn .ing-icon { width: 38px; height: 38px; }
+  .ing-btn .ing-name { font-size: 12px; }
+}
+
+/* ==========================================================================
+   动画关键帧
+   ========================================================================== */
+@keyframes pulseUrgent {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+@keyframes bubblePop {
+  0% { transform: scale(0.84); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes checkPop {
+  0% { transform: scale(0); }
+  100% { transform: scale(1); }
+}
+
+@keyframes catBreathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.025, 0.975); }
+}
+
+@keyframes tailWag {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(10deg); }
+}
+
+@keyframes catExcited {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.03); }
+}
+
+@keyframes catJumpHappy {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-20px) scale(0.96, 1.06); }
+  70% { transform: translateY(0) scale(1.06, 0.94); }
+}
+
+@keyframes catShakeHead {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  20% { transform: translateX(-10px) rotate(-5deg); }
+  45% { transform: translateX(10px) rotate(5deg); }
+  70% { transform: translateX(-7px) rotate(-3deg); }
+  88% { transform: translateX(5px) rotate(2deg); }
+}
+
+@keyframes catBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.08); }
+}
+
+@keyframes catShiver {
+  0%, 100% { transform: translateX(0) scale(1); }
+  25% { transform: translateX(-4px) scale(0.98, 1.02); }
+  75% { transform: translateX(4px) scale(1.02, 0.98); }
+}
+
+@keyframes catPout {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(4px) scale(1.03, 0.96); }
+}
+
+@keyframes catDizzy {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-6deg) translateY(-3px); }
+  75% { transform: rotate(6deg) translateY(-3px); }
+}
+
+@keyframes potSquash {
+  0% { transform: scale(1, 1); }
+  40% { transform: scale(1.13, 0.87); }
+  75% { transform: scale(0.95, 1.06); }
+  100% { transform: scale(1, 1); }
+}
+
+@keyframes potBoilShake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-3px) rotate(-1.6deg); }
+  75% { transform: translateX(3px) rotate(1.6deg); }
+}
+
+@keyframes potItemDrop {
+  0% { transform: translateY(-14px) scale(0.4); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes steamRise {
+  0% { transform: translateY(8px) scale(0.5); opacity: 0; }
+  35% { opacity: 0.92; }
+  100% { transform: translateY(-26px) scale(1.3); opacity: 0; }
+}
+
+@keyframes boilLabelBounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-4px); }
+}
+
+@keyframes dishServePop {
+  0% { transform: translateX(-50%) translateY(40px) scale(0.2); opacity: 0; }
+  35% { transform: translateX(-50%) translateY(-16px) scale(1.18); opacity: 1; }
+  75% { transform: translateX(-50%) translateY(-12px) scale(1.04); opacity: 1; }
+  100% { transform: translateX(-50%) translateY(-28px) scale(0.7); opacity: 0; }
+}
+
+@keyframes btnShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+}
+
+@keyframes wrongToastPop {
+  0% { opacity: 0; transform: translateY(-4px) scale(0.8); }
+  18% { opacity: 1; transform: translateY(2px) scale(1.06); }
+  78% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-8px) scale(0.92); }
+}
+
+@keyframes heartFloat {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  20% { opacity: 1; transform: translate(var(--dx), -14px) scale(1.15); }
+  100% { transform: translate(calc(var(--dx) * 1.8), -76px) scale(0.85); opacity: 0; }
+}
+
+@keyframes scoreFloat {
+  0% { transform: translateX(-50%) translateY(10px) scale(0.7); opacity: 0; }
+  20% { transform: translateX(-50%) translateY(-4px) scale(1.08); opacity: 1; }
+  100% { transform: translateX(-50%) translateY(-46px) scale(1); opacity: 0; }
+}
+
+@keyframes urgentVignette {
+  0%, 100% { box-shadow: inset 0 0 18px rgba(242, 76, 93, 0.16); }
+  50% { box-shadow: inset 0 0 32px rgba(242, 76, 93, 0.45); }
+}
